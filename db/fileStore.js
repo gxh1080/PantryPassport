@@ -49,6 +49,21 @@ module.exports = {
     }
   },
 
+  // Adds each recipe one time only, so a recipe you delete doesn't come back.
+  async addOnce(list) {
+    data.addedOnce = data.addedOnce || [];
+    for (const r of list.filter((x) => !data.addedOnce.includes(x.title))) {
+      if (!data.recipes.some((x) => x.title === r.title)) {
+        data.recipes.push({
+          id: crypto.randomUUID(), ...r, userCreated: false,
+          cookCount: 0, ratingSum: 0, ratingCount: 0, createdAt: now(), updatedAt: now(),
+        });
+      }
+      data.addedOnce.push(r.title);
+    }
+    await save();
+  },
+
   async listRecipes(filter = {}) {
     return clone(data.recipes.filter((r) => matches(r, filter)));
   },

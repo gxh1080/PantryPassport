@@ -41,6 +41,8 @@ const cookSchema = new mongoose.Schema({
 
 const Recipe = mongoose.model('Recipe', recipeSchema);
 const Cook = mongoose.model('Cook', cookSchema);
+// Remembers which of my own recipes were already added (see addOnce).
+const AddedOnce = mongoose.model('AddedOnce', new mongoose.Schema({ title: String }));
 
 // Convert a lean Mongo doc into a plain object with a string `id`.
 function plain(doc) {
@@ -63,6 +65,15 @@ module.exports = {
     if ((await Recipe.countDocuments()) === 0) {
       await Recipe.insertMany(seed);
       console.log(`Seeded ${seed.length} recipes`);
+    }
+  },
+
+  // Adds each recipe one time only, so a recipe you delete doesn't come back.
+  async addOnce(list) {
+    for (const r of list) {
+      if (await AddedOnce.exists({ title: r.title })) continue;
+      if (!(await Recipe.exists({ title: r.title }))) await Recipe.create(r);
+      await AddedOnce.create({ title: r.title });
     }
   },
 
